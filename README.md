@@ -149,6 +149,41 @@ Full API documentation is available via Swagger UI at:
 http://localhost:8080/swagger-ui.html
 ```
 
+## Testing and Benchmarks
+
+Business-service unit tests use JUnit 5 and Mockito to exercise service behavior and dependency interactions without requiring live databases, Kafka, MinIO, or social-platform APIs. Run a module's full test suite from the repository root with Java 21:
+
+```bash
+./post-service/mvnw -f <module>/pom.xml test
+```
+
+| Module | New focused test cases |
+|---|---:|
+| API Gateway | 3 |
+| Analytics | 6 |
+| AI | 1 |
+| Keycloak event listener | 3 |
+| Media storage | 2 |
+| Post | 4 |
+| Scheduler | 4 |
+| Social account | 5 |
+| User | 4 |
+| **Total added** | **32** |
+
+These tests cover service implementations, event listeners, and API gateway filters; they are unit tests, not integration or load-test results. Results from this environment:
+
+| Module | Result |
+|---|---|
+| Keycloak event listener | **3 passed** |
+| API Gateway | Blocked before tests: `LoggingGlobalFilter`'s Lombok-generated `log` field is missing with the available Java 27 compiler. |
+| Analytics | Blocked before tests: `spring-ai-core:1.0.0-M1` could not be resolved because the Spring repository host was unreachable. |
+| AI, Post, Scheduler, Social account, User | Blocked before tests: compilation fails in the existing annotation-processing setup under Java 27 (`TypeTag :: UNKNOWN`). These modules target Java 21. |
+| Media storage | Blocked before tests: compilation fails in the existing annotation-processing setup under Java 27 (`EndPosTable`). The suite was attempted after test runs were authorized. |
+
+Use the supported Java 21 runtime and ensure Maven dependencies are reachable before treating the blocked suites as verified. Keycloak's Mockito suite is configured for Byte Buddy's experimental class-file support because the available Java 27 runtime is newer than the version officially supported by its bundled Byte Buddy.
+
+Google Benchmark targets native C++ and is not applicable to this Java/Spring codebase. No Google Benchmark numbers are available or reported. For JVM performance measurements, use a JVM benchmark harness such as JMH and record the workload, JVM version, hardware, and measured throughput/latency; performance benchmarking has not been run for this project.
+
 ### Authentication
 
 All requests require a JWT token:
